@@ -30,7 +30,7 @@ async def lifespan(app: FastAPI):
     # Initialize RAG pipeline on startup
     rag = RAGPipeline(
         embedding_model_name=os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"),
-        llm_model=os.getenv("LLM_MODEL", "llama-3.1-8b-instant"),
+        llm_model=os.getenv("LLM_MODEL", "openai/gpt-oss-20b"),
         groq_api_key=os.getenv("GROQ_API_KEY"),
     )
     yield
