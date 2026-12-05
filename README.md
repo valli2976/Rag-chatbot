@@ -24,7 +24,7 @@ A clean, recruiter-friendly full-stack project that demonstrates Retrieval-Augme
 | PDF parsing  | pypdf                                           |
 | Embeddings   | `sentence-transformers/all-MiniLM-L6-v2` (via Transformers) |
 | Vector store | FAISS (IndexFlatIP – cosine similarity)         |
-| LLM          | Groq API (`llama-3.1-8b-instant` by default)    |
+| LLM          | Groq API (`openai/gpt-oss-20b` by default)    |
 | Frontend     | Vanilla HTML + Tailwind CSS (CDN)               |
 
 ## Quick Start
@@ -64,7 +64,7 @@ API docs: http://localhost:8000/docs
 
 ### 4. Open the frontend
 
-Simply open `frontend/index.html` in your browser  
+Open `frontend/index.html` in your browser (double-click it)  
 (or serve it with any static server):
 
 ```bash
