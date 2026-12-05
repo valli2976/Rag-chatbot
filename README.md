@@ -2,7 +2,9 @@
 
 Upload PDFs → ask questions → get answers **with source citations**.
 
-A clean, recruiter-friendly full-stack project that demonstrates Retrieval-Augmented Generation (RAG) using modern open-source tools.
+A full-stack RAG chatbot that lets you upload PDFs and ask questions, with answers backed by cited sources from the document.
+
+![RAG Chatbot screenshot](screenshott.png)
 
 ![Python](https://img.shields.io/badge/Python-3.10+-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688)
