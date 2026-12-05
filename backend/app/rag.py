@@ -65,7 +65,7 @@ class RAGPipeline:
     def __init__(
         self,
         embedding_model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
-        llm_model: str = "llama-3.1-8b-instant",
+        llm_model: str = "openai/gpt-oss-20b",
         groq_api_key: Optional[str] = None,
         chunk_size: int = 600,
         chunk_overlap: int = 100,
