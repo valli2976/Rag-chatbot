@@ -12,7 +12,7 @@ A clean, recruiter-friendly full-stack project that demonstrates Retrieval-Augme
 
 - **Real RAG pipeline**: PDF → chunking → embeddings → vector search → LLM answer with citations
 - **Source citations**: Every answer references the exact pages/excerpts used
-- **Free-tier friendly**: Uses Groq (free, fast Llama models) + local embeddings
+- **Free-tier friendly**: Uses Groq (free, fast open models) + local embeddings
 - **Clean architecture**: FastAPI backend + modern HTML/JS frontend (no heavy frontend build required)
 - **Production-ready touches**: CORS, health checks, size limits, clear error messages
 
@@ -32,8 +32,8 @@ A clean, recruiter-friendly full-stack project that demonstrates Retrieval-Augme
 ### 1. Clone & setup
 
 ```bash
-git clone <your-repo-url>
-cd rag-chatbot
+git clone https://github.com/valli2976/Rag-chatbot.git
+cd Rag-chatbot
 
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
@@ -125,7 +125,7 @@ curl -X POST http://localhost:8000/query \
 3. **Embed** – Each chunk is turned into a 384-dim vector (MiniLM)
 4. **Index** – Vectors go into a FAISS IndexFlatIP (cosine via L2-normalized vectors)
 5. **Retrieve** – Query is embedded → top-k most similar chunks
-6. **Generate** – Chunks + question are sent to Groq Llama; the model is instructed to answer *only* from the sources and to cite them
+6. **Generate** – Chunks + question are sent to Groq (GPT-OSS); the model is instructed to answer *only* from the sources and to cite them
 
 ## Making it even stronger (ideas for your portfolio)
 
