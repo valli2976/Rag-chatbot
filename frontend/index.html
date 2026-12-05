@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG Chatbot for Documents</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50:  '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .source-card { transition: all 0.15s ease; }
+    .source-card:hover { transform: translateY(-1px); }
+    #chat-container::-webkit-scrollbar { width: 6px; }
+    #chat-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .typing-dot { animation: bounce 1.4s infinite ease-in-out both; }
+    .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+    .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0); }
+      40% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div class="max-w-5xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <header class="mb-8 text-center">
+      <div class="inline-flex items-center gap-3 mb-2">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-brand-500/30">
+          R
+        </div>
+        <h1 class="text-3xl font-bold tracking-tight text-slate-900">RAG Chatbot</h1>
+      </div>
+      <p class="text-slate-500 text-sm">Upload PDFs → Ask questions → Get answers with citations</p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Left: Upload & Status -->
+      <div class="lg:col-span-1 space-y-4">
+        <!-- Upload Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h2 class="font-semibold text-slate-800 mb-3 flex items-center gap-2">
+            <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+            </svg>
+            Upload Document
+          </h2>
+
+          <div id="drop-zone"
+               class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-brand-500 hover:bg-brand-50/50 transition-colors">
+            <input type="file" id="file-input" accept=".pdf" class="hidden" />
+            <svg class="w-10 h-10 mx-auto text-slate-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            <p class="text-sm text-slate-600 font-medium">Drop PDF here or click</p>
+            <p class="text-xs text-slate-400 mt-1">Max 50 MB</p>
+          </div>
+
+          <div id="upload-status" class="mt-3 hidden">
+            <div class="flex items-center gap-2 text-sm">
+              <div id="upload-spinner" class="hidden">
+                <svg class="animate-spin h-4 w-4 text-brand-600" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                </svg>
+              </div>
+              <span id="upload-message" class="text-slate-600"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h2 class="font-semibold text-slate-800 mb-3">Status</h2>
+          <div id="status-content" class="space-y-2 text-sm text-slate-600">
+            <div class="flex justify-between">
+              <span>API</span>
+              <span id="api-status" class="font-medium text-slate-400">checking...</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Documents</span>
+              <span id="doc-count" class="font-medium">0</span>
+            </div>
+            <div class="flex justify-between">
+              <span>LLM</span>
+              <span id="llm-model" class="font-medium text-xs truncate max-w-[140px]">—</span>
+            </div>
+          </div>
+          <button id="clear-btn"
+                  class="mt-4 w-full py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg border border-red-200 transition-colors disabled:opacity-40"
+                  disabled>
+            Clear all documents
+          </button>
+        </div>
+
+        <!-- Tips -->
+        <div class="bg-brand-50 border border-brand-100 rounded-2xl p-4 text-sm text-brand-900">
+          <p class="font-medium mb-1">💡 Tips</p>
+          <ul class="list-disc list-inside space-y-1 text-brand-800/80 text-xs">
+            <li>Works best with text-based PDFs</li>
+            <li>Ask specific questions for better citations</li>
+            <li>Get a free Groq key for full LLM answers</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Right: Chat -->
+      <div class="lg:col-span-2">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col h-[640px]">
+          <!-- Messages -->
+          <div id="chat-container" class="flex-1 overflow-y-auto p-5 space-y-4">
+            <div class="text-center text-slate-400 text-sm py-12">
+              <p class="mb-1">Upload a PDF and start asking questions</p>
+              <p class="text-xs">Answers will include source citations from the document</p>
+            </div>
+          </div>
+
+          <!-- Input -->
+          <div class="border-t border-slate-100 p-4">
+            <form id="query-form" class="flex gap-3">
+              <input
+                type="text"
+                id="question-input"
+                placeholder="Ask a question about the document..."
+                class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent text-sm"
+                autocomplete="off"
+                disabled
+              />
+              <button
+                type="submit"
+                id="ask-btn"
+                class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-medium text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                disabled
+              >
+                <span>Ask</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 12h14"/>
+                </svg>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="mt-10 text-center text-xs text-slate-400">
+      Built with FastAPI · FAISS · Transformers · Groq · Made for recruiters & portfolios
+    </footer>
+  </div>
+
+  <script>
+    const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? 'http://localhost:8000'
+      : window.location.origin;  // adjust if serving from same host
+
+    const chatContainer = document.getElementById('chat-container');
+    const questionInput = document.getElementById('question-input');
+    const askBtn = document.getElementById('ask-btn');
+    const clearBtn = document.getElementById('clear-btn');
+    const fileInput = document.getElementById('file-input');
+    const dropZone = document.getElementById('drop-zone');
+    const uploadStatus = document.getElementById('upload-status');
+    const uploadMessage = document.getElementById('upload-message');
+    const uploadSpinner = document.getElementById('upload-spinner');
+
+    let hasDocuments = false;
+
+    // ---------- Helpers ----------
+    function setUploadUI(loading, message, isError = false) {
+      uploadStatus.classList.remove('hidden');
+      uploadSpinner.classList.toggle('hidden', !loading);
+      uploadMessage.textContent = message;
+      uploadMessage.className = isError ? 'text-red-600' : 'text-slate-600';
+    }
+
+    function enableChat(enabled) {
+      questionInput.disabled = !enabled;
+      askBtn.disabled = !enabled;
+      clearBtn.disabled = !enabled;
+      hasDocuments = enabled;
+    }
+
+    function addMessage(role, content, sources = null) {
+      // Remove empty state
+      const empty = chatContainer.querySelector('.text-center');
+      if (empty) empty.remove();
+
+      const div = document.createElement('div');
+      div.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+      let html = '';
+      if (role === 'user') {
+        html = `
+          <div class="max-w-[85%] bg-brand-600 text-white rounded-2xl rounded-br-md px-4 py-2.5 text-sm">
+            ${escapeHtml(content)}
+          </div>`;
+      } else {
+        html = `
+          <div class="max-w-[90%] space-y-3">
+            <div class="bg-slate-100 text-slate-800 rounded-2xl rounded-bl-md px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap">
+              ${escapeHtml(content)}
+            </div>`;
+        if (sources && sources.length) {
+          html += `<div class="space-y-2">
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Sources</p>
+            <div class="grid gap-2">`;
+          sources.forEach((s, i) => {
+            html += `
+              <div class="source-card bg-white border border-slate-200 rounded-xl p-3 text-xs">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-medium text-brand-700">Source ${i + 1} · Page ${s.page ?? '?'}</span>
+                  <span class="text-slate-400">score ${s.score?.toFixed(3) ?? '—'}</span>
+                </div>
+                <p class="text-slate-600 line-clamp-3">${escapeHtml(s.text)}</p>
+              </div>`;
+          });
+          html += `</div></div>`;
+        }
+        html += `</div>`;
+      }
+      div.innerHTML = html;
+      chatContainer.appendChild(div);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function showTyping() {
+      const div = document.createElement('div');
+      div.id = 'typing-indicator';
+      div.className = 'flex justify-start';
+      div.innerHTML = `
+        <div class="bg-slate-100 rounded-2xl rounded-bl-md px-4 py-3 flex gap-1.5">
+          <span class="typing-dot w-2 h-2 bg-slate-400 rounded-full inline-block"></span>
+          <span class="typing-dot w-2 h-2 bg-slate-400 rounded-full inline-block"></span>
+          <span class="typing-dot w-2 h-2 bg-slate-400 rounded-full inline-block"></span>
+        </div>`;
+      chatContainer.appendChild(div);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function hideTyping() {
+      document.getElementById('typing-indicator')?.remove();
+    }
+
+    function escapeHtml(text) {
+      const d = document.createElement('div');
+      d.textContent = text;
+      return d.innerHTML;
+    }
+
+    // ---------- API ----------
+    async function checkHealth() {
+      try {
+        const res = await fetch(`${API_BASE}/health`);
+        const data = await res.json();
+        document.getElementById('api-status').textContent = data.status === 'ok' ? 'Online' : 'Error';
+        document.getElementById('api-status').className = data.status === 'ok'
+          ? 'font-medium text-emerald-600' : 'font-medium text-red-600';
+        document.getElementById('doc-count').textContent = data.documents_loaded;
+        document.getElementById('llm-model').textContent = data.llm_model || '—';
+        if (data.documents_loaded > 0) enableChat(true);
+        if (!data.has_api_key) {
+          document.getElementById('api-status').title = 'GROQ_API_KEY not set – retrieval still works, full answers need a key';
+        }
+      } catch (e) {
+        document.getElementById('api-status').textContent = 'Offline';
+        document.getElementById('api-status').className = 'font-medium text-red-600';
+      }
+    }
+
+    async function uploadFile(file) {
+      if (!file || !file.name.toLowerCase().endsWith('.pdf')) {
+        setUploadUI(false, 'Please select a PDF file', true);
+        return;
+      }
+      setUploadUI(true, `Uploading ${file.name}...`);
+
+      const form = new FormData();
+      form.append('file', file);
+
+      try {
+        const res = await fetch(`${API_BASE}/upload`, { method: 'POST', body: form });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Upload failed');
+
+        setUploadUI(false, `✓ ${data.filename} · ${data.num_pages} pages · ${data.num_chunks} chunks`);
+        document.getElementById('doc-count').textContent = (parseInt(document.getElementById('doc-count').textContent) || 0) + 1;
+        enableChat(true);
+        addMessage('assistant', `Document "${data.filename}" is ready. You can now ask questions about it.`);
+      } catch (err) {
+        setUploadUI(false, err.message || 'Upload failed', true);
+      }
+    }
+
+    // ---------- Events ----------
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-brand-500', 'bg-brand-50');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-brand-500', 'bg-brand-50');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-brand-500', 'bg-brand-50');
+      const file = e.dataTransfer.files[0];
+      if (file) uploadFile(file);
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) uploadFile(fileInput.files[0]);
+    });
+
+    document.getElementById('query-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = questionInput.value.trim();
+      if (!q || !hasDocuments) return;
+
+      addMessage('user', q);
+      questionInput.value = '';
+      askBtn.disabled = true;
+      showTyping();
+
+      try {
+        const res = await fetch(`${API_BASE}/query`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q, top_k: 4 }),
+        });
+        const data = await res.json();
+        hideTyping();
+        if (!res.ok) throw new Error(data.detail || 'Query failed');
+        addMessage('assistant', data.answer, data.sources);
+      } catch (err) {
+        hideTyping();
+        addMessage('assistant', `Error: ${err.message}`);
+      } finally {
+        askBtn.disabled = false;
+        questionInput.focus();
+      }
+    });
+
+    clearBtn.addEventListener('click', async () => {
+      if (!confirm('Clear all uploaded documents?')) return;
+      try {
+        await fetch(`${API_BASE}/documents`, { method: 'DELETE' });
+        document.getElementById('doc-count').textContent = '0';
+        enableChat(false);
+        chatContainer.innerHTML = `
+          <div class="text-center text-slate-400 text-sm py-12">
+            <p class="mb-1">Upload a PDF and start asking questions</p>
+            <p class="text-xs">Answers will include source citations from the document</p>
+          </div>`;
+        setUploadUI(false, 'Documents cleared');
+      } catch (e) {
+        alert('Failed to clear documents');
+      }
+    });
+
+    // Init
+    checkHealth();
+    setInterval(checkHealth, 30000);
+  </script>
+</body>
+</html>
