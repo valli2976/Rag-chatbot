@@ -169,7 +169,7 @@
   <script>
     const API_BASE = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
       ? 'http://localhost:8000'
-      : window.location.origin;  // adjust if serving from same host
+      : 'https://rag-chatbot-production-1d24553a.up.railway.app';  // adjust if serving from same host
 
     const chatContainer = document.getElementById('chat-container');
     const questionInput = document.getElementById('question-input');
