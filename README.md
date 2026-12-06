@@ -158,5 +158,4 @@ curl -X POST http://localhost:8000/query \
 MIT – feel free to use this as a starting point for your own projects.
 
 ---
-
-Built to demonstrate practical LLM engineering skills that recruiters look for in 2025–2026.
+Built to demonstrate practical LLM engineering with RAG.
