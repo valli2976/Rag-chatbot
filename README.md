@@ -88,7 +88,7 @@ Then open http://localhost:3000
 ## Project Structure
 
 ```
-rag-chatbot/
+Rag-chatbot/
 ├── backend/
 │   └── app/
 │       ├── __init__.py
