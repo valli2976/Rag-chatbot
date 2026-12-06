@@ -4,6 +4,8 @@ Upload PDFs → ask questions → get answers **with source citations**.
 
 A full-stack RAG chatbot that lets you upload PDFs and ask questions, with answers backed by cited sources from the document.
 
+**Live demo:** https://rag-chatbot-frontend-coral-chi.vercel.app
+
 ![RAG Chatbot screenshot](screenshott.png)
 
 ![Python](https://img.shields.io/badge/Python-3.10+-blue)
